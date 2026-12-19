@@ -20,10 +20,12 @@ APP = "kz.qazaqtili.a1"
 apks, page_path, shots = sys.argv[1:4]
 os.makedirs(shots, exist_ok=True)
 files = {}
+asked = []
 
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
+        asked.append(self.path)
         body = files.get(self.path)
         self.send_response(200 if body else 404)
         self.send_header("Content-Length", str(len(body or b"")))
@@ -99,9 +101,15 @@ def texts():
         return [repr(e)]
 
 
+def on_screen(name):
+    # Android may show the text of its own buttons in capitals
+    return name.lower() in [t.lower() for t in texts()]
+
+
 def tap(*names):
+    names = [n.lower() for n in names]
     for n in nodes():
-        if (n.get("text") or n.get("content-desc")) in names:
+        if (n.get("text") or n.get("content-desc") or "").lower() in names:
             x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
             adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
             return n.get("text") or n.get("content-desc")
@@ -149,7 +157,7 @@ def main():
     version("1.1, материалы 1")
     time.sleep(3)
     shot("1-home")
-    assert "Показать" not in texts() and "Скачать" not in texts()
+    assert not on_screen("Показать") and not on_screen("Скачать")
 
     step("Answers in both subjects, Back, the question before erasing the progress")
     js("$('[data-sub=kz]').click()")
@@ -175,7 +183,7 @@ def main():
     adb("shell", "input", "keyevent", "BACK")
     wait("Back returns to the home screen", lambda: js("view()") == "home")
     js("setTimeout(()=>$('[data-a=reset]').click(),50)&&1")
-    wait("the question", lambda: "Отмена" in texts())
+    wait("the question", lambda: on_screen("Отмена"))
     shot("3-confirm")
     assert tap("Отмена")
     time.sleep(1)
@@ -193,18 +201,17 @@ def main():
     newer = page.replace(b"</body>", b"<script>window.NEWER=1</script></body>")
     assert newer != page
     publish(2, 1, newer, page_sum="0" * 64)
-    time.sleep(10)
+    asked.clear()
+    wait("the damaged page is downloaded", lambda: js("KzApp.check()") or "/index.html" in asked)
+    time.sleep(3)
+    assert not on_screen("Показать")
     start()
     version("1.1, материалы 1")
-    time.sleep(5)
-    js("KzApp.check()")
-    time.sleep(5)
-    assert "Показать" not in texts()
 
     step("A new page")
     publish(2, 1, newer)
     js("KzApp.check()")
-    wait("the bar about the new page", lambda: "Показать" in texts())
+    wait("the bar about the new page", lambda: on_screen("Показать"))
     shot("4-page-update")
     assert js("window.NEWER") is None
     assert tap("Показать")
@@ -217,11 +224,11 @@ def main():
     step("A new version of the app")
     publish(2, 2, newer)
     js("KzApp.check()")
-    wait("the bar about the new version", lambda: "Скачать" in texts())
+    wait("the bar about the new version", lambda: on_screen("Скачать"))
     shot("5-app-update")
     assert tap("Скачать")
     installed = lambda: "versionCode=2 " in adb("shell", "dumpsys", "package", APP)
-    wait("the installer", lambda: "Cancel" in texts() or "Update" in texts())
+    wait("the installer", lambda: on_screen("Cancel") or on_screen("Update"))
     shot("6-installer")
 
     def install():
@@ -229,8 +236,7 @@ def main():
             return True
         seen = texts()
         print("   installer:", seen, flush=True)
-        if "Allow from this source" in seen:
-            tap("Allow from this source")
+        if tap("Allow from this source"):
             time.sleep(1)
             adb("shell", "input", "keyevent", "BACK")
         else:
@@ -245,7 +251,7 @@ def main():
     version("1.2, материалы 3")
     progress()
     time.sleep(3)
-    assert "Скачать" not in texts() and "Установить" not in texts()
+    assert not on_screen("Скачать") and not on_screen("Установить")
 
     step("The real app")
     adb("uninstall", APP)
