@@ -179,6 +179,7 @@ function reply(raw){
  if(only(/кто ты|ты (ии|нейросеть|робот|человек|бот)|что ты умеешь|что ты знаешь|^помощь$/))return p(/ии|нейросеть/.test(s)?'Нет, я не нейросеть. Я ищу ответ в материалах теста, поэтому не выдумываю, но и отвечаю только по ним.':'')+about();
  if(only(/(мои|моих|моим) ошибк|что( мне)? повторить|где я ошиб|слабые темы/))return mistakes();
 
+ if(only(/пробн\S* экзамен|проверь меня|провер\S* себя/))return p('Для этого есть пробный экзамен: случайные вопросы из всех тем, без подсказок, разбор в конце.')+btns(['<button class="link" data-a="exam">Открыть экзамен</button>']);
  // a whole question pasted into the chat
  const tr=/^(?:а )?(?:что (?:значит|означает|такое)|что за слово|как (?:переводится|перевести|понять|будет|сказать|по казахски(?: будет)?|по русски(?: будет)?)|перевод|переведи|значение)(?: (?:слова|слово|слову|фразы|фразу|предложение))? (.+)$/.exec(s)||/^(.+?) (?:по казахски|по русски|на казахском|на русском|это что|что значит|перевод)$/.exec(s);
  let hit=s.length<15?[]:D.filter(x=>{const q=tok(x.q||x.i).join(' '),a=q.length>14?q:tok(x.i+' '+x.q).join(' ');return s.includes(a)});
@@ -263,6 +264,8 @@ document.body.insertAdjacentHTML('beforeend',`<button class="botb" id="botb" ari
 <div class="blog" role="log" tabindex="0" aria-label="Переписка с ботом"></div><div class="chips"></div>
 <form class="bf"><input id="botq" autocomplete="off" maxlength="300" aria-label="Сообщение боту" placeholder="Слово или вопрос"><button class="btn main">Спросить</button></form></section>`);
 function botChips(){
+ const ex=view()==='exam'&&examOn();
+ $('#botb').hidden=ex||bot.open;$('#bot').hidden=ex||!bot.open;
  const d=cur(),a=d?answered(d)?['Почему так?','Переведи варианты','Какое правило?','Похожие вопросы']:['Подсказка','Переведи вопрос','Какое правило?','Скажи ответ']:['Что ты умеешь?','Падежи','Что мне повторить?'];
  $('.chips').innerHTML=a.filter(x=>x!=='Переведи варианты'||d.ot).map(x=>`<button data-ask="${x}">${x}</button>`).join('');
 }

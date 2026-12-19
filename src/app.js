@@ -4,7 +4,7 @@ const N=new Map(D.map(d=>[d.n,d])),TOP=Object.keys(R),KEY='kz-a1-test-v1',ABC='A
 const word=(n,a,b,c)=>{const x=n%100,y=n%10;return n+' '+(x>10&&x<15?c:y===1?a:y>1&&y<5?b:c)};
 
 // res: n -> ok | bad | fixed;  err: n -> {c: wrong option};  ses: current run of questions
-let S={res:{},err:{},shuffle:true,tr:false,ses:null};
+let S={res:{},err:{},shuffle:true,tr:false,ses:null,exam:null,exams:[],noTimer:false};
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object')S={...S,...o}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const keeps=(()=>{try{localStorage.setItem(KEY+'-t','1');const r=localStorage.getItem(KEY+'-t')==='1';localStorage.removeItem(KEY+'-t');return r}catch(e){return false}})();
@@ -27,7 +27,7 @@ function head(v){
  $('nav').innerHTML=[['home','Главная'],['errors','Ошибки'+(n?` <span class="cnt">${n}</span>`:'')],['rules','Правила'],['dict','Словарь']]
   .map(([k,t])=>`<button data-go="${k}"${v===k?' aria-current="page"':''}>${t}</button>`).join('');
 }
-function render(){const v=view();head(v);({home,quiz,result,errors,rules,dict}[v]||home)();botChips()}
+function render(){const v=view();head(v);({home,quiz,result,errors,rules,dict,exam}[v]||home)();botChips()}
 
 function qText(d){
  if(!d.q)return`<p class="ins solo" lang="kk">${esc(d.i)}</p>`;
@@ -47,6 +47,7 @@ function home(){
  <div class="acts">${live?`<button class="btn main" data-a="resume">Продолжить: ${esc(s.title.toLowerCase())}</button>`:''}
  ${next?`<button class="btn${live?'':' main'}" data-a="order">${all?`Решать по порядку с вопроса ${next.n}`:'Начать с первого вопроса'}</button>`:`<button class="btn${live?'':' main'}" data-a="again">Пройти все вопросы ещё раз</button>`}
  <button class="btn" data-a="rand">20 случайных вопросов</button>
+ <button class="btn" data-a="exam">${examOn()?'Продолжить экзамен':S.exam&&!S.exam.seen?'Экзамен закончился: посмотреть итог':'Пробный экзамен'}</button>
  <button class="btn" data-a="fix"${e?'':' disabled'}>Работа над ошибками${e?': '+word(e,'вопрос','вопроса','вопросов'):''}</button></div></div>
  <div><div class="map" role="group" aria-label="Карта вопросов. Стрелки переключают клетки">${D.map((d,i)=>{const r=S.res[d.n];return`<button class="${r||''}" data-n="${d.n}" tabindex="${i?-1:0}" title="Вопрос ${d.n}" aria-label="Вопрос ${d.n}${r?', '+lab[r]:''}"></button>`}).join('')}</div>
  <div class="legend"><span><i class="ok"></i>верно ${count('ok')}</span><span><i class="bad"></i>ошибка ${count('bad')}</span><span><i class="fixed"></i>исправлено ${count('fixed')}</span><span>решено ${all} из 400</span></div>
@@ -102,12 +103,15 @@ function helper(d,done){
  <p class="tip">${topic} С клавиатуры: 1–5 — ответ, Enter — дальше.</p></aside>`;
 }
 
+function mark(n,o){
+ if(o===N.get(n).a){S.res[n]=S.res[n]==='bad'||S.res[n]==='fixed'?'fixed':'ok';delete S.err[n]}
+ else{S.res[n]='bad';S.err[n]={c:o}}
+}
 function answer(o){
  const s=S.ses,n=s.list[s.i],d=N.get(n);
  if(n in s.got)return;
  s.got[n]=o;
- if(o===d.a){S.res[n]=S.res[n]==='bad'||S.res[n]==='fixed'?'fixed':'ok';delete S.err[n]}
- else{S.res[n]='bad';S.err[n]={c:o}}
+ mark(n,o);
  save();still=false;head('quiz');quiz();
  $('[data-a=next]').focus({preventScroll:true});
  const w=$('#why');
@@ -124,7 +128,7 @@ function move(k){
 function errItem(n,c){
  const d=N.get(n),tr=i=>d.ot?' ('+esc(d.ot[i])+')':'';
  return`<article class="err">${qText(d)}<p class="ru">${esc(d.t)}</p>
- <p class="ln">Вы ответили: <s>${esc(d.o[c])}</s>${tr(c)}</p><p class="ln">Правильно: <span class="good">${esc(d.o[d.a])}</span>${tr(d.a)}</p>
+ <p class="ln">${c===undefined?'Вы не ответили.':`Вы ответили: <s>${esc(d.o[c])}</s>${tr(c)}`}</p><p class="ln">Правильно: <span class="good">${esc(d.o[d.a])}</span>${tr(d.a)}</p>
  <p class="ex">${esc(d.e)}</p>${d.note?`<div class="note">${esc(d.note)}</div>`:''}</article>`;
 }
 function result(){
@@ -204,7 +208,7 @@ const A={
  cut(){const d=N.get(S.ses.list[S.ses.i]);ui.cut=mix([0,1,2,3,4].filter(x=>x!==d.a)).slice(0,2);quiz()},
  rule(){showRule(N.get(S.ses.list[S.ses.i]).r)},
  close(){$('#dlg').close()},
- reset(){if(confirm('Стереть все ответы и список ошибок? Вернуть их будет нельзя.')){S={...S,res:{},err:{},ses:null};save();render()}}
+ reset(){if(confirm('Стереть все ответы и список ошибок? Вернуть их будет нельзя.')){S={...S,res:{},err:{},ses:null,exam:null,exams:[]};save();render()}}
 };
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');

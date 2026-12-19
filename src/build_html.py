@@ -27,6 +27,7 @@ const D={data};
 const XW={json.dumps(XW, ensure_ascii=False)};
 {rd('rules.js')}
 {rd('app.js')}
+{rd('exam.js')}
 {rd('lex.js')}
 {rd('bot.js')}
 render();
