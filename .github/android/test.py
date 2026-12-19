@@ -229,8 +229,13 @@ def main():
 
     step("A new version of the app")
     publish(2, 2, newer)
-    js("KzApp.check()")
-    wait("the bar about the new version", lambda: on_screen("Скачать"))
+    for _ in range(10):
+        start()
+        version("1.1, материалы 2")
+        pid = adb("shell", "pidof", APP)
+        js("KzApp.check()")
+        wait("the bar about the new version", lambda: on_screen("Скачать"))
+        assert adb("shell", "pidof", APP) == pid, "The app has restarted"
     shot("5-app-update")
     tap("Скачать")
     installed = lambda: "versionCode=2 " in adb("shell", "dumpsys", "package", APP)
@@ -242,9 +247,11 @@ def main():
             return True
         seen = texts()
         print("   installer:", seen, flush=True)
-        if tap_now("Allow from this source"):
-            time.sleep(1)
-            adb("shell", "input", "keyevent", "BACK")
+        if on_screen("Allow from this source"):
+            if any(n.get("checked") == "true" for n in nodes()):
+                adb("shell", "input", "keyevent", "BACK")
+            else:
+                tap_now("Allow from this source")
         else:
             tap_now("Settings", "Update", "Install", "Установить")
         time.sleep(2)
