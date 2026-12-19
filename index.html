@@ -653,8 +653,10 @@ function home(){
 }
 
 // Inside the Android app window.KzApp is the bridge to its updater
-const APK='https://github.com/kovid0716-gif/kazakh-a1-trainer/releases/latest/download/kazakh-a1.apk';
+// After the first release: https://github.com/kovid0716-gif/kazakh-a1-trainer/releases/latest/download/kazakh-a1.apk
+const APK='';
 function appBox(){
+ if(!window.KzApp&&!APK)return'';
  return`<section class="sheet sec">${window.KzApp
   ?`<h2>Приложение</h2><p class="lead2">Версия ${esc(KzApp.version())}. Новые вопросы загружаются сами, когда есть интернет.</p><button class="btn" data-a="update">Проверить обновления</button>`
   :`<h2>Приложение для Android</h2><p class="lead2">Работает без интернета и само загружает новые вопросы. Прогресс в приложении отдельный, ответы с сайта туда не переходят.</p><a class="btn" href="${APK}">Скачать приложение</a>`}</section>`;
