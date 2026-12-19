@@ -116,6 +116,34 @@ h2{font:700 25px/1.2 var(--kz);color:var(--ink)}
 .hint .steps{font-size:15px}
 .tip{margin-top:14px;font-size:14px;color:var(--soft)}
 
+/* chat bot */
+.botb{position:fixed;right:20px;bottom:20px;z-index:5;border:0;border-radius:24px;background:var(--ink);color:#fff;font-weight:600;padding:13px 22px;box-shadow:0 3px 12px #16246140}
+.botb:hover{background:#1a2b72}
+[hidden]{display:none!important}
+.bot{position:fixed;right:20px;bottom:20px;z-index:6;width:400px;height:min(640px,calc(100vh - 40px));height:min(640px,calc(100dvh - 40px));display:flex;flex-direction:column;background:var(--sheet);border:1px solid var(--cell);box-shadow:0 6px 28px #16246133}
+.bh{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--line)}
+.bh h2{font-size:21px}
+.blog{flex:1;overflow:auto;overscroll-behavior:contain;padding:14px 18px;display:flex;flex-direction:column;gap:12px;align-items:flex-start;font-size:15.5px;min-height:0}
+.me{align-self:flex-end;background:var(--ink);color:#fff;padding:8px 13px;border-radius:12px 12px 2px 12px;max-width:85%;overflow-wrap:anywhere}
+.it{width:100%;overflow-wrap:anywhere}
+.it>*+*{margin-top:9px}
+.it .kz{font-size:1.09em;color:var(--ink)}
+.it p:empty{display:none}
+.it ul{padding-left:20px}
+.it li{margin:4px 0}
+.it .tw{margin-top:9px}
+.it table{min-width:100%}
+.it th,.it td{padding:6px 8px}
+.dec td{white-space:nowrap}
+.it small{display:block;color:var(--soft);font-size:13px}
+.bb{display:flex;flex-wrap:wrap;gap:2px 16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:10px 18px 0;border-top:1px solid var(--line)}
+.chips button{border:1px solid var(--cell);background:#eef3fb;color:var(--ink);border-radius:16px;padding:6px 12px;font-size:14px;font-weight:600}
+.chips button:hover{background:#dfe8f8}
+.bf{display:flex;gap:8px;padding:10px 18px 16px}
+.bf input{flex:1;min-width:0;padding:10px 12px;border:1.5px solid #8ea4bf;border-radius:6px;background:#fff}
+.bf .btn{padding:10px 14px}
+
 /* lists */
 .err{border-top:1px solid var(--rule);padding:22px 0}
 .err .ins{font-size:15px}
@@ -175,8 +203,12 @@ dialog .x{float:right}
  .opt .v.r{font-size:17px}
  .opt .tag,.opt .tr{grid-column:2}
  .help{padding:18px}
+ .botb{right:12px;bottom:12px}
+ .bot{left:0;right:0;bottom:0;width:auto;height:78vh;height:78dvh;border-width:1px 0 0}
+ .blog,.bh,.chips,.bf{padding-left:14px;padding-right:14px}
+ .bb{gap:8px 18px}
  .go .btn.main{flex:1}
  dialog{padding:18px}
 }
 @media (prefers-reduced-motion:reduce){.pen path,.tick path{animation:none;stroke-dashoffset:0}}
-@media print{header.top,.help,.bar,.go{display:none}body{background:none}}
+@media print{.bot,.botb,header.top,.help,.bar,.go{display:none}body{background:none}}

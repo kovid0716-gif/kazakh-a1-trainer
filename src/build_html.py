@@ -26,7 +26,11 @@ html = f'''<!DOCTYPE html>
 const D={data};
 const XW={json.dumps(XW, ensure_ascii=False)};
 {rd('rules.js')}
-{rd('app.js')}</script></body></html>
+{rd('app.js')}
+{rd('lex.js')}
+{rd('bot.js')}
+render();
+</script></body></html>
 '''
 open(sys.argv[1], 'w', encoding='utf-8', newline='\n').write(html)
 print(len(html.encode()) // 1024, 'KB')

@@ -27,7 +27,7 @@ function head(v){
  $('nav').innerHTML=[['home','Главная'],['errors','Ошибки'+(n?` <span class="cnt">${n}</span>`:'')],['rules','Правила'],['dict','Словарь']]
   .map(([k,t])=>`<button data-go="${k}"${v===k?' aria-current="page"':''}>${t}</button>`).join('');
 }
-function render(){const v=view();head(v);({home,quiz,result,errors,rules,dict}[v]||home)()}
+function render(){const v=view();head(v);({home,quiz,result,errors,rules,dict}[v]||home)();botChips()}
 
 function qText(d){
  if(!d.q)return`<p class="ins solo" lang="kk">${esc(d.i)}</p>`;
@@ -42,7 +42,7 @@ function home(){
  const s=S.ses,live=s&&Object.keys(s.got).length&&s.list.some(n=>!(n in s.got));
  const lab={ok:'верно',bad:'ошибка',fixed:'исправлено'};
  app.innerHTML=`<section class="sheet home"><div><h1>Тест по казахскому, уровень А1</h1>
- <p class="lead">400 вопросов с разбором. Отвечайте и сразу читайте разбор на русском. Неверные ответы попадают в работу над ошибками.</p>
+ <p class="lead">400 вопросов с разбором. Отвечайте и сразу читайте разбор на русском. Неверные ответы попадают в работу над ошибками. Непонятно слово или правило — спросите чат-бота внизу экрана.</p>
  ${keeps?'':'<p class="note warn">Этот браузер не сохраняет прогресс. Пока вкладка открыта, всё работает, но после закрытия ответы и ошибки сотрутся. Чтобы они сохранялись, откройте файл в Chrome, Edge или Safari.</p>'}
  <div class="acts">${live?`<button class="btn main" data-a="resume">Продолжить: ${esc(s.title.toLowerCase())}</button>`:''}
  ${next?`<button class="btn${live?'':' main'}" data-a="order">${all?`Решать по порядку с вопроса ${next.n}`:'Начать с первого вопроса'}</button>`:`<button class="btn${live?'':' main'}" data-a="again">Пройти все вопросы ещё раз</button>`}
@@ -82,7 +82,7 @@ function quiz(){
  <div id="why" aria-live="polite">${done?why(d,ok):''}</div>
  <div class="go">${s.i?'<button class="btn" data-a="prev">Назад</button>':''}${done?`<button class="btn main" data-a="next">${last?'Показать итог':'Следующий вопрос'}</button>`:'<button class="btn" data-a="skip">Пропустить</button>'}</div></article>
  ${helper(d,done)}</div>`;
- still=true;
+ still=true;botChips();
 }
 function why(d,ok){
  return`<div class="why"><h3 class="${ok?'y':'n'}">${ok?'Верно':'Неверно. Правильный ответ: '+esc(d.o[d.a])}</h3>
@@ -220,7 +220,7 @@ document.addEventListener('click',e=>{
   if(['tr','ot','hint','how'].includes(x.a))$(`[data-a=${x.a}]`)?.focus({preventScroll:true});
  }
 });
-document.addEventListener('submit',e=>{e.preventDefault();const n=+$('#jn').value;if(N.has(n))start(ORDER,IDS,'order',n-1)});
+document.addEventListener('submit',e=>{if(!e.target.matches('.jump'))return;e.preventDefault();const n=+$('#jn').value;if(N.has(n))start(ORDER,IDS,'order',n-1)});
 document.addEventListener('change',e=>{const k=e.target.dataset.set;if(k){S[k]=e.target.checked;save()}});
 document.addEventListener('input',e=>{if(e.target.matches('.find'))list(e.target.value)});
 document.addEventListener('keydown',e=>{
@@ -237,4 +237,3 @@ document.addEventListener('keydown',e=>{
  if(/^[1-5]$/.test(e.key)&&!(n in s.got)){const o=s.perm[n][e.key-1];if(!(ui.cut||[]).includes(o))answer(o)}
  else if(e.key==='Enter'&&n in s.got&&!e.target.closest('button')){e.preventDefault();move(1)}
 });
-render();
