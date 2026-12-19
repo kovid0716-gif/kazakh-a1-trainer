@@ -55,6 +55,8 @@ def wait(what, test, seconds=60):
         time.sleep(1)
     shot("failed")
     print("On screen:", texts(), flush=True)
+    print("Crashes:", adb("logcat", "-d", "-b", "crash", check=False), flush=True)
+    print("App log:", adb("logcat", "-d", "-s", "KazakhA1", "ActivityManager", "ActivityTaskManager", check=False)[-6000:], flush=True)
     raise AssertionError(f"Not reached: {what}. Last: {last}")
 
 
