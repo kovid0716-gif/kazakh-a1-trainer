@@ -2,17 +2,18 @@ plugins {
     id("com.android.application")
 }
 
-// The workflow passes versions counted from the git history, so they never go down.
+// The workflow passes versions counted from the git history.
 fun prop(name: String, default: String): String = providers.gradleProperty(name).getOrElse(default)
 val updates = prop("updates", "https://github.com/kovid0716-gif/kazakh-a1-trainer/releases/latest/download/update.json")
 
 android {
-    namespace = "kz.qazaqtili.a1"
+    namespace = "io.github.kovid0716_gif.a1"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "kz.qazaqtili.a1"
-        minSdk = 24
+        // Phones know the app by this name and by the signing key, neither can ever be changed
+        applicationId = "io.github.kovid0716_gif.a1"
+        minSdk = 26
         targetSdk = 36
         versionCode = prop("appCode", "1").toInt()
         versionName = "1." + prop("appCode", "1")

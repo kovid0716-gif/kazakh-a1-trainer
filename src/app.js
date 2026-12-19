@@ -22,7 +22,7 @@ function use(k){
 }
 use((()=>{try{return localStorage.getItem('kz-a1-subject')==='hi'?'hi':'kz'}catch(e){return'kz'}})());
 function switchTo(k){
- if(k!==SUB){use(k);ui={};bot.n=0;IX=null;WB=null;try{localStorage.setItem('kz-a1-subject',k)}catch(e){}}
+ if(k!==SUB){use(k);ui={};IX=null;WB=null;botClear();try{localStorage.setItem('kz-a1-subject',k)}catch(e){}}
  go('home');
 }
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -81,19 +81,9 @@ function home(){
  <div><button class="link" data-a="reset">Стереть весь прогресс ${L.of}</button></div></div></section>${appBox()}`;
 }
 
-// Inside the Android app window.KzApp is the bridge to its updater
-// After the first release: https://github.com/kovid0716-gif/kazakh-a1-trainer/releases/latest/download/kazakh-a1.apk
-const APK='';
-function appBox(){
- if(!window.KzApp&&!APK)return'';
- return`<section class="sheet sec">${window.KzApp
-  ?`<h2>Приложение</h2><p class="lead2">Версия ${esc(KzApp.version())}. Новые вопросы загружаются сами, когда есть интернет.</p><button class="btn" data-a="update">Проверить обновления</button>`
-  :`<h2>Приложение для Android</h2><p class="lead2">Работает без интернета и само загружает новые вопросы. Прогресс в приложении отдельный, ответы с сайта туда не переходят.</p><a class="btn" href="${APK}">Скачать приложение</a>`}</section>`;
-}
-
 function quiz(){
  const s=S.ses;
- if(!s){go('home');return}
+ if(!s){location.replace('#home');return}
  const n=s.list[s.i],d=N.get(n);
  if(!s.perm[n]){s.perm[n]=S.shuffle?mix([0,1,2,3,4]):[0,1,2,3,4];save()}
  const g=s.got[n],done=g!==undefined,ok=done&&g===d.a,cut=ui.cut||[],ru=ruOpts(d);
@@ -164,7 +154,7 @@ function errItem(n,c){
 }
 function result(){
  const s=S.ses;
- if(!s){go('home');return}
+ if(!s){location.replace('#home');return}
  const got=Object.entries(s.got).map(([k,c])=>[+k,c]),bad=got.filter(([n,c])=>N.get(n).a!==c);
  app.innerHTML=`<section class="sheet sec"><h2>Верно ${got.length-bad.length} из ${got.length}</h2>
  <p class="lead2">${!got.length?'Вы ещё не ответили ни на один вопрос.':bad.length?'Ниже разобраны ошибки. Прочитайте их и решите эти вопросы ещё раз.':'Ошибок нет. Можно брать следующие вопросы.'}</p>
@@ -187,7 +177,7 @@ function rules(){
 function showRule(k){
  const m=$('#dlg');
  m.innerHTML=`<button class="btn x" data-a="close">Закрыть</button><h2>${R[k].name}</h2><div class="rule bare">${ruleBody(k)}</div>`;
- m.showModal();m.scrollTop=0;
+ m.setAttribute('aria-label',R[k].name);m.showModal();m.scrollTop=0;
 }
 
 // Dictionary is collected from the option translations, so it only holds words from the test
@@ -231,7 +221,6 @@ function list(q){
 
 const ORDER='Все вопросы по порядку',FIX='Работа над ошибками';
 const A={
- update(){window.KzApp?.check()},
  order(){const n=D.find(d=>!S.res[d.n]);start(ORDER,IDS,'order',n?n.n-1:0)},
  again(){start(ORDER,IDS,'order')},
  rand(){start('Случайные вопросы',[...mix(IDS.filter(n=>!S.res[n])),...mix(IDS.filter(n=>S.res[n]))].slice(0,20),'rand')},

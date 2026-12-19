@@ -16,11 +16,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import websocket
 
-APP = "kz.qazaqtili.a1"
+APP = "io.github.kovid0716_gif.a1"
 apks, page_path, shots = sys.argv[1:4]
 os.makedirs(shots, exist_ok=True)
 files = {}
 asked = []
+slow = set()  # paths the server sends little by little
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -30,7 +31,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200 if body else 404)
         self.send_header("Content-Length", str(len(body or b"")))
         self.end_headers()
-        self.wfile.write(body or b"")
+        if self.path in slow:
+            for i in range(0, len(body), 32768):
+                self.wfile.write(body[i:i + 32768])
+                time.sleep(1)
+        else:
+            self.wfile.write(body or b"")
 
     def log_message(self, fmt, *args):
         print("   server:", fmt % args, flush=True)
@@ -56,7 +62,7 @@ def wait(what, test, seconds=60):
     shot("failed")
     print("On screen:", texts(), flush=True)
     log = adb("logcat", "-d", "-b", "all", check=False).splitlines()
-    mine = [x for x in log if re.search(r"qazaqtili|KazakhA1|AndroidRuntime|am_kill|am_proc_died|lmkd|F DEBUG", x)]
+    mine = [x for x in log if re.search(r"kovid0716_gif|KazakhA1|AndroidRuntime|am_kill|am_proc_died|lmkd|F DEBUG", x)]
     print("Android log:", *mine[-120:], sep="\n", flush=True)
     raise AssertionError(f"Not reached: {what}. Last: {last}")
 
@@ -137,7 +143,7 @@ def progress():
     assert got == "1,2", f"Progress is lost: {got}"
 
 
-def publish(page_version, app_version, page, page_sum=None):
+def publish(page_version, app_version, page, page_sum=None, **app_needs):
     with open(os.path.join(apks, "test2.apk"), "rb") as f:
         apk = f.read()
 
@@ -148,7 +154,7 @@ def publish(page_version, app_version, page, page_sum=None):
 
     files["/update.json"] = json.dumps({
         "page": info("/index.html", page, page_version, page_sum),
-        "app": info("/kazakh-a1.apk", apk, app_version),
+        "app": {**info("/kazakh-a1.apk", apk, app_version), **app_needs},
     }).encode()
 
 
@@ -215,24 +221,53 @@ def main():
     start()
     version("1.1, материалы 1")
 
+    step("A new page that does not work on this phone")
+    publish(2, 2, page.replace(b"const KZ=", b"const const KZ="), minSdk=99)
+    js("KzApp.check()")
+    wait("the bar about the new page", lambda: on_screen("Показать"))
+    tap("Показать")
+    wait("the page inside the app is back", lambda: js("KzApp.version()") == "1.1, материалы 1" and js("KzPage.ready"))
+    progress()
+    asked.clear()
+    js("KzApp.check()")
+    wait("the next check", lambda: "/update.json" in asked)
+    time.sleep(3)
+    assert "/index.html" not in asked and not on_screen("Показать"), "The page that does not work is offered again"
+    assert not on_screen("Скачать"), "A version for a newer Android is offered"
+    start()
+    version("1.1, материалы 1")
+
+    step("The app is closed and opened again during a slow download")
+    publish(3, 1, newer)
+    slow.add("/index.html")
+    asked.clear()
+    js("KzApp.check()")
+    wait("the download has started", lambda: "/index.html" in asked)
+    for _ in range(3):
+        adb("shell", "input", "keyevent", "BACK")
+        time.sleep(1)
+        adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
+    wait("the bar about the new page", lambda: on_screen("Показать"))
+    slow.clear()
+    assert asked.count("/index.html") == 1, asked
+
     step("A new page")
-    publish(2, 1, newer)
     js("KzApp.check()")
     wait("the bar about the new page", lambda: on_screen("Показать"))
     shot("4-page-update")
     assert js("window.NEWER") is None
     tap("Показать")
-    version("1.1, материалы 2")
+    version("1.1, материалы 3")
     wait("the new page", lambda: js("window.NEWER") == 1)
     progress()
     start()
-    version("1.1, материалы 2")
+    version("1.1, материалы 3")
 
     step("A new version of the app")
-    publish(2, 2, newer)
+    publish(3, 2, newer)
     for _ in range(10):
         start()
-        version("1.1, материалы 2")
+        version("1.1, материалы 3")
         pid = adb("shell", "pidof", APP)
         js("KzApp.check()")
         wait("the bar about the new version", lambda: on_screen("Скачать"))
@@ -262,7 +297,7 @@ def main():
     time.sleep(2)
     shot("7-installed")
     start()
-    version("1.2, материалы 3")
+    version("1.2, материалы 4")
     progress()
     time.sleep(3)
     assert not on_screen("Скачать") and not on_screen("Установить")

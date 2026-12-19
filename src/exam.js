@@ -75,7 +75,7 @@ function examPick(o){const x=S.exam;x.got[x.list[x.i]]=o;save();examQ();$(`[data
 function examAsk(title,text,yes,act){
  const m=$('#dlg');
  m.innerHTML=`<h2>${title}</h2><p class="lead2">${text}</p><div class="bar"><button class="btn main" data-a="close">Вернуться к вопросам</button><button class="btn" data-a="${act}">${yes}</button></div>`;
- m.showModal();
+ m.setAttribute('aria-label',title);m.showModal();
 }
 Object.assign(A,{
  exam(){if(S.exam?.done&&S.exam.seen){S.exam.closed=true;save()}go('exam')},

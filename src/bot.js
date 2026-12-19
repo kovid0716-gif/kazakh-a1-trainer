@@ -284,10 +284,13 @@ function botMsg(html,me){
  l.scrollTop=(bot.last||e).offsetTop-l.offsetTop-10;
 }
 function botSend(t){t=t.trim();if(!t)return;botMsg(esc(t),true);botMsg(reply(t))}
+function botHello(){botMsg(p(SUB==='hi'?'Сәлем! Спросите про открытый вопрос, дату, человека или событие.':'Сәлем! Спросите про открытый вопрос, слово или правило.')+(SUB==='hi'?aboutH():about()))}
+// The messages hold buttons with question numbers, so they make sense only in their own subject
+function botClear(){bot.n=0;$('.blog').innerHTML='';if(bot.open)botHello()}
 function botShow(on){
  bot.open=on;$('#bot').hidden=!on;$('#botb').hidden=on;$('#botb').setAttribute('aria-expanded',on);
  if(!on){$('#botb').focus({preventScroll:true});return}
- if(!$('.blog').children.length)botMsg(p(SUB==='hi'?'Сәлем! Спросите про открытый вопрос, дату, человека или событие.':'Сәлем! Спросите про открытый вопрос, слово или правило.')+(SUB==='hi'?aboutH():about()));
+ if(!$('.blog').children.length)botHello();
  botChips();
  if(matchMedia('(hover:hover)').matches)$('#botq').focus({preventScroll:true});
 }
