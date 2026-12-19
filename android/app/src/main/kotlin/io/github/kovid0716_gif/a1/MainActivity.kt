@@ -1,4 +1,4 @@
-package kz.qazaqtili.a1
+package io.github.kovid0716_gif.a1
 
 import android.annotation.SuppressLint
 import android.app.AlertDialog
@@ -30,19 +30,15 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import java.io.ByteArrayInputStream
 import java.io.File
-import java.util.concurrent.Executors
 
 // Reserved by Google for pages stored inside an app, requests to it never leave the phone
 private const val HOST = "appassets.androidplatform.net"
 private const val HOME = "https://$HOST/"
 private const val CHECK_EVERY = 6 * 60 * 60 * 1000L
 
-// Back first closes what is open on top of the page, then goes through its screens
-private const val BACK = """(function(){try{
- var d=document.getElementById('dlg');
- if(d.open){d.close();return 'closed'}
- if(bot.open){botShow(false);return 'closed'}
- return view()==='home'?'home':'page'}catch(e){return 'home'}})()"""
+// The page is updated separately from the app, so the app uses only its window.KzPage (src/android.js)
+private const val BROKEN = "document.readyState==='complete'&&!(window.KzPage&&KzPage.ready)"
+private const val BACK = "window.KzPage?KzPage.back():'home'"
 
 class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
@@ -51,7 +47,6 @@ class MainActivity : ComponentActivity() {
     private lateinit var barGo: Button
     private lateinit var barLater: Button
     private lateinit var pages: Pages
-    private val io = Executors.newSingleThreadExecutor()
     private var newApp: Remote? = null
     private var checkedAt = 0L
     private var loading = false
@@ -83,7 +78,7 @@ class MainActivity : ComponentActivity() {
                 when {
                     it == "\"closed\"" -> Unit
                     it == "\"page\"" && web.canGoBack() -> web.goBack()
-                    it == "\"page\"" -> web.evaluateJavascript("go('home')", null)
+                    it == "\"page\"" -> web.evaluateJavascript("KzPage.home()", null)
                     else -> finish()
                 }
             }
@@ -92,7 +87,7 @@ class MainActivity : ComponentActivity() {
 
         setUpWeb()
         if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) web.loadUrl(HOME)
-        io.execute { removeOldApks() }
+        Net.io.execute { removeOldApks() }
     }
 
     override fun onResume() {
@@ -112,7 +107,6 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        io.shutdown()
         web.destroy()
         super.onDestroy()
     }
@@ -146,8 +140,15 @@ class MainActivity : ComponentActivity() {
             }
 
             override fun onPageFinished(view: WebView, url: String) {
-                view.evaluateJavascript("typeof render") {
-                    if (it != "\"function\"") alert(getString(R.string.old_webview))
+                view.evaluateJavascript(BROKEN) {
+                    when {
+                        it != "true" -> Unit
+                        pages.reject() -> {
+                            Log.w(TAG, "The downloaded page does not work")
+                            view.reload()
+                        }
+                        else -> alert(getString(R.string.old_webview))
+                    }
                 }
             }
 
@@ -181,17 +182,18 @@ class MainActivity : ComponentActivity() {
 
     private fun checkUpdates(manual: Boolean) {
         checkedAt = SystemClock.elapsedRealtime()
-        io.execute {
+        Net.io.execute {
             val found = runCatching {
-                Net.latest().also { if (it.page.version > pages.newest) Net.download(it.page, pages.file(it.page.version)) }
+                Net.latest().also { it.page?.takeIf(pages::needs)?.let { page -> Net.download(page, pages.file(page.version)) } }
             }
             ui {
                 found.onSuccess {
-                    newApp = it.app.takeIf { app -> app.version > BuildConfig.VERSION_CODE }
+                    newApp = it.app?.takeIf { app -> app.version > BuildConfig.VERSION_CODE }
                     if (!loading) showBar()
                     if (manual && bar.visibility != View.VISIBLE) toast(R.string.latest)
                 }.onFailure {
                     Log.w(TAG, "Update check failed", it)
+                    checkedAt = 0L // tries again when the app is next opened
                     if (manual) toast(R.string.check_failed)
                 }
             }
@@ -228,7 +230,7 @@ class MainActivity : ComponentActivity() {
         barText.text = getString(R.string.app_loading, 0)
         barGo.visibility = View.GONE
         barLater.visibility = View.GONE
-        io.execute {
+        Net.io.execute {
             var last = 0
             val got = runCatching {
                 Net.download(app, apk(app)) { p ->

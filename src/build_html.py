@@ -21,7 +21,7 @@ html = f'''<!DOCTYPE html>
 {rd('style.css')}</style></head>
 <body><header class="top"><div class="in"><div class="subs" role="group" aria-label="Предмет"></div><nav aria-label="Разделы"></nav></div></header>
 <main class="wrap" id="app"><noscript>Чтобы тренажёр заработал, откройте файл в браузере с включённым JavaScript.</noscript></main>
-<dialog id="dlg" aria-label="Правило"></dialog>
+<dialog id="dlg"></dialog>
 <script>
 const KZ={data};
 const XW={json.dumps(XW, ensure_ascii=False)};
@@ -32,7 +32,9 @@ const XW={json.dumps(XW, ensure_ascii=False)};
 {rd('lex.js')}
 {rd('bot.js')}
 {rd('bot_hist.js')}
+{rd('android.js')}
 render();
+KzPage.ready=true;
 </script></body></html>
 '''
 open(sys.argv[1], 'w', encoding='utf-8', newline='\n').write(html)
