@@ -55,8 +55,9 @@ def wait(what, test, seconds=60):
         time.sleep(1)
     shot("failed")
     print("On screen:", texts(), flush=True)
-    print("Crashes:", adb("logcat", "-d", "-b", "crash", check=False), flush=True)
-    print("App log:", adb("logcat", "-d", "-s", "KazakhA1", "ActivityManager", "ActivityTaskManager", check=False)[-6000:], flush=True)
+    log = adb("logcat", "-d", "-b", "all", check=False).splitlines()
+    mine = [x for x in log if re.search(r"qazaqtili|KazakhA1|AndroidRuntime|am_kill|am_proc_died|lmkd|F DEBUG", x)]
+    print("Android log:", *mine[-120:], sep="\n", flush=True)
     raise AssertionError(f"Not reached: {what}. Last: {last}")
 
 
