@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ink">#22368A</color>
+    <color name="sheet">#FFFFFF</color>
+
+    <style name="App" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">@color/ink</item>
+        <item name="android:colorAccent">@color/ink</item>
+        <item name="android:windowBackground">@color/sheet</item>
+    </style>
+</resources>

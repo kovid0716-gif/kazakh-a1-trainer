@@ -15,21 +15,23 @@ data = rd('data.json').replace('</', '<\\/')
 html = f'''<!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Казахский А1: тренажёр по тесту</title>
+<title>Казахский А1 и история: тренажёр</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2322368a'/%3E%3Cpath d='M7 17l6 7L25 8' fill='none' stroke='%23fff' stroke-width='4'/%3E%3C/svg%3E">
 <style>
 {rd('style.css')}</style></head>
-<body><header class="top"><div class="in"><button class="brand" data-go="home">Қазақ тілі А1</button><nav aria-label="Разделы"></nav></div></header>
+<body><header class="top"><div class="in"><div class="subs" role="group" aria-label="Предмет"></div><nav aria-label="Разделы"></nav></div></header>
 <main class="wrap" id="app"><noscript>Чтобы тренажёр заработал, откройте файл в браузере с включённым JavaScript.</noscript></main>
 <dialog id="dlg" aria-label="Правило"></dialog>
 <script>
-const D={data};
+const KZ={data};
 const XW={json.dumps(XW, ensure_ascii=False)};
 {rd('rules.js')}
+{rd('hist.js')}
 {rd('app.js')}
 {rd('exam.js')}
 {rd('lex.js')}
 {rd('bot.js')}
+{rd('bot_hist.js')}
 render();
 </script></body></html>
 '''

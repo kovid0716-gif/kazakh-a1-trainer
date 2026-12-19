@@ -1,5 +1,5 @@
 // Chat bot. It is not a language model: it looks for the answer in the 400 questions, their explanations,
-// the rules and the dictionary, and builds word forms, numbers and time by rule. Works offline, needs no key.
+// the rules and the dictionary, and builds word forms, numbers and time by rule. History has its own replyH in bot_hist.js. Works offline, needs no key.
 const bot={n:0,open:false};
 const cur=()=>view()==='quiz'&&S.ses?N.get(S.ses.list[S.ses.i]):null;
 const answered=d=>!!S.ses&&d.n in S.ses.got;
@@ -55,7 +55,7 @@ function index(){
  const put=(n,s,w)=>{for(const t of[...keys(s),...tok(s).filter(x=>x.length>5).map(x=>'='+x)]){let x=m.get(t);if(!x)m.set(t,x=new Map());x.set(n,Math.max(w,x.get(n)||0))}};
  const pair=(k,t,n)=>{if(!isRu(t)||!k||!t||/…|^-/.test(k)||/ошибк|без окончания|без связи/.test(t))return;const id=norm(k);if(!pairs.has(id))pairs.set(id,{k,t,n,a:tok(k).map(stem),b:tok(t).map(stem)})};
  for(const d of D){
-  put(d.n,d.e,1);put(d.n,d.i,1);put(d.n,d.t,2);put(d.n,d.o.join(' ')+' '+(d.ot||[]).join(' '),2);put(d.n,d.q||'',3);
+  put(d.n,d.e,1);put(d.n,d.i,1);put(d.n,d.t||'',2);put(d.n,d.o.join(' ')+' '+(d.ot||[]).join(' '),2);put(d.n,d.q||'',3);
   if(d.ot)d.o.forEach((o,i)=>pair(o,d.ot[i],d.n));
   if(d.r==='sent'&&d.q&&!isRu(d.q))pair(d.q,d.o[d.a],d.n);
  }
@@ -65,7 +65,7 @@ function search(text){
  const{m}=index(),q=keys(text),sc=new Map(),whole=tok(text).filter(x=>x.length>5);
  let all=0;
  for(const t of q){
-  const x=m.get(t),idf=Math.log(1+400/(x?x.size:1));all+=idf;
+  const x=m.get(t),idf=Math.log(1+D.length/(x?x.size:1));all+=idf;
   if(x)for(const[n,w]of x){const o=sc.get(n)||[0,0,0];o[0]+=idf;o[1]+=idf*w;o[2]++;sc.set(n,o)}
  }
  for(const t of whole)for(const n of m.get('='+t)?.keys()||[])if(sc.has(n))sc.get(n)[1]+=all;
@@ -112,20 +112,20 @@ const ask=(t,l)=>`<button class="link" data-ask="${esc(t)}">${esc(l||t)}</button
 const btns=a=>{a=a.filter(Boolean);return a.length?`<div class="bb">${a.join('')}</div>`:''};
 // Opening another question would drop an unfinished run, so inside such a run the button is not offered
 const openQ=n=>cur()?.n===n||(view()==='quiz'&&S.ses&&S.ses.kind!=='order')?'':`<button class="link" data-n="${n}">Открыть вопрос ${n}</button>`;
-const ruleB=k=>`<button class="link" data-rule="${k}">Правило «${R[k].name}»</button>`;
+const ruleB=k=>`<button class="link" data-rule="${k}">${L.Rule} «${R[k].name}»</button>`;
 const opt=(d,i)=>(ruOpts(d)?esc(d.o[i]):kk(d.o[i]))+(d.ot?` (${esc(d.ot[i])})`:'');
-const qLine=d=>kk(d.i)+(d.q?'<br>'+(isRu(d.q)?esc(d.q):kk(d.q)):'');
+const qLine=d=>(SUB==='hi'?esc(d.i):kk(d.i))+(d.q?'<br>'+(isRu(d.q)?esc(d.q):kk(d.q)):'');
 const steps=k=>`<ol class="steps">${li(R[k].steps)}</ol>`;
 const pairLine=x=>`${kk(x.k)} — ${esc(x.t)}`;
 const closed=d=>cur()?.n===d.n&&!answered(d);
 
 function full(d){
  bot.n=d.n;
- return p(`<b>Вопрос ${d.n}.</b> ${qLine(d)}`)+p(esc(d.t))+p(`Правильный ответ: <b>${opt(d,d.a)}</b>`)+p(esc(d.e))+(d.note?p(esc(d.note)):'')+btns([openQ(d.n),ruleB(d.r),ask('Похожие вопросы')]);
+ return p(`<b>Вопрос ${d.n}.</b> ${qLine(d)}`)+(d.t?p(esc(d.t)):'')+p(`Правильный ответ: <b>${opt(d,d.a)}</b>`)+p(esc(d.e))+(d.note?p(esc(d.note)):'')+btns([openQ(d.n),ruleB(d.r),ask('Похожие вопросы')]);
 }
-function hint(d){bot.n=d.n;return p(`<b>Подсказка к вопросу ${d.n}.</b> ${esc(d.h)}`)+p('Как решать такие вопросы:')+steps(d.r)+btns([ask('Скажи ответ'),ruleB(d.r)])}
+function hint(d){bot.n=d.n;return p(`<b>Подсказка к вопросу ${d.n}.</b> ${esc(d.h)}`)+p(L.howTo+':')+steps(d.r)+btns([ask('Скажи ответ'),ruleB(d.r)])}
 const explain=d=>closed(d)?hint(d):full(d);
-function topic(k,inQ){return p(`<b>${R[k].name}.</b>${inQ?' Как решать:':''}`)+(inQ?steps(k):R[k].body)+btns([ruleB(k),`<button class="link" data-topic="${k}">Решать вопросы по теме</button>`])}
+function topic(k,inQ){return p(`<b>${R[k].name}.</b>${inQ?` ${L.how}:`:''}`)+(inQ?steps(k):R[k].body)+btns([ruleB(k),`<button class="link" data-topic="${k}">Решать вопросы по теме</button>`])}
 function oneCase(i){
  const c=CASES[i];
  return p(`<b>${c.k} септік</b> — ${c.r} падеж. Вопросы: ${kk(c.q)} (${c.u}).`)+(i?p('Примеры: '+['қала','мектеп','көл','адам'].map(w=>`${kk(w)} → ${kk(inCase(w,i))}`).join(', ')+'.'):'')+btns([ruleB('case'),ask('Просклоняй мектеп')]);
@@ -148,11 +148,11 @@ function translate(x){
 function similar(d){
  const l=search(d.i+' '+(d.q||'')+' '+d.o[d.a]).filter(x=>x.n!==d.n&&N.get(x.n).r===d.r).slice(0,4);
  if(!l.length)return p('Похожих вопросов в тесте нет.');
- return p(`Похожи на вопрос ${d.n}:`)+`<ul>${l.map(x=>`<li>${ask('Вопрос '+x.n,'№'+x.n)} ${esc(short(N.get(x.n).t))}</li>`).join('')}</ul>`;
+ return p(`Похожи на вопрос ${d.n}:`)+`<ul>${l.map(x=>`<li>${ask('Вопрос '+x.n,'№'+x.n)} ${esc(short(N.get(x.n).t||N.get(x.n).i))}</li>`).join('')}</ul>`;
 }
 const short=s=>s.length>95?s.slice(0,92).replace(/\s\S*$/,'')+'…':s;
 // Questions with the same wording differ only in options, so show what they ask about
-const pick=l=>p(`В тесте ${word(l.length,'подходящий вопрос','подходящих вопроса','подходящих вопросов')}. Какой разобрать?`)+`<ul>${l.slice(0,8).map(x=>`<li>${ask('Вопрос '+x.n,'№'+x.n)} ${esc(short(x.t))}<br>${x.o.slice(0,3).map(o=>ruOpts(x)?esc(o):kk(o)).join(', ')}…</li>`).join('')}</ul>`;
+const pick=l=>p(`В тесте ${word(l.length,'подходящий вопрос','подходящих вопроса','подходящих вопросов')}. Какой разобрать?`)+`<ul>${l.slice(0,8).map(x=>`<li>${ask('Вопрос '+x.n,'№'+x.n)} ${esc(short(x.t||x.i))}<br>${x.o.slice(0,3).map(o=>ruOpts(x)?esc(o):kk(o)).join(', ')}…</li>`).join('')}</ul>`;
 function mistakes(){
  const e=errs(),t={};
  if(!e.length)return p('Сейчас ошибок нет. Когда вы ответите неверно, я подскажу, что повторить.')+btns(['<button class="link" data-a="rand">Решить 20 случайных вопросов</button>']);
@@ -169,7 +169,29 @@ const TK=[['ques',/вопросительн\S* (предлож|частиц)|с�
  ['time',/котор\S* час|сколько времени|как сказать время|про время|врем\S* на часах|сагат нешеде/],['prof',/професси|мамандык/],['case',/падеж|септик|послелог|склонени/],['spell',/правописан|орфограф|ошибк\S* в (напис|слов)|чередован/],['sent',/порядок слов|порядке слов|строить предложен|строится предложен/],['ctx',/сочетани/],['vocab',/месяц|дни недели|дней недели|праздник|времена года/]];
 const caseOf=s=>CASES.findIndex(c=>new RegExp(`(^| )${norm(c.k)}( |$)`).test(s)&&/септик|падеж/.test(s)||new RegExp(norm(c.r).split('-')[0].slice(0,-2)).test(s)&&/падеж/.test(s));
 
+// About the question on screen or the last one discussed
+function onQ(s,d,c){
+ if(!c)return'';
+ let m;
+ const only=re=>re.test(s);
+ if((m=/^(?:а )?почему не (?:вариант )?([a-eавсдебг])$/.exec(s))){
+  const i='abcde'.includes(m[1])?'abcde'.indexOf(m[1]):{а:0,в:1,б:1,с:2,г:3,д:3,е:4}[m[1]],o=S.ses?.perm?.[c.n]?.[i]??i;
+  if(closed(c))return p(`Вариант ${ABC[i]}: ${opt(c,o)}. Сначала ответьте сами, потом разберём, верный ли он.`)+hint(c);
+  return p(o===c.a?`Вариант ${ABC[i]} как раз верный: ${opt(c,o)}.`:`Вариант ${ABC[i]}: ${opt(c,o)}. Он не подходит.`)+p(esc(c.e));
+ }
+ if(only(/^(подсказка|подскажи|дай подсказку|наведи на мысль|намекни|помоги|что делать|что тут делать)/))return hint(c);
+ if(only(/^((скажи|какой|покажи|дай|назови|а) )*(правильный |верный )?ответ$|^сдаюсь$/))return full(c);
+ if(only(/^(а )?(почему( так| это| этот ответ верный| неправильно| неверно)?|объясни( вопрос| это| еще раз| ответ)?|разбор|разбери( вопрос)?|(я )?не (понял|поняла|понимаю|понятно)( вопрос)?|как (это )?решать|как решить)$/))return explain(c);
+ if(d&&/почему/.test(s)&&keys(s).some(t=>keys(d.o.join(' ')+' '+(d.q||'')).includes(t)))return explain(d);
+ if(only(/^(переведи|перевод)( этот| весь)?( вопрос| вопроса| задание| предложение| это| текст)?$|^о чем (тут |здесь )?(вопрос|спрашивают)/)&&c.t)return p(`<b>Вопрос ${c.n}.</b> ${qLine(c)}`)+p(esc(c.t))+btns([c.ot&&ask('Переведи варианты')]);
+ if(SUB!=='hi'&&only(/вариант/)&&/перев|знач/.test(s))return p(c.ot?`Варианты вопроса ${c.n}:`:`В вопросе ${c.n} варианты и так на русском или это только окончания.`)+(c.ot?`<ul>${(S.ses?.perm?.[c.n]||[0,1,2,3,4]).map(i=>`<li>${opt(c,i)}</li>`).join('')}</ul>`:'');
+ if(only(/^((какое|покажи|это|на|открой) )*(тут |здесь |тут нужно |здесь нужно )?(правило|конспект)$|^какая (тут |здесь )?тема$/))return topic(c.r,true);
+ if(only(/похож|еще примеры|другие примеры|^примеры$/))return similar(c);
+ return'';
+}
+
 function reply(raw){
+ if(SUB==='hi')return replyH(raw);
  const s=tok(raw).join(' '),d=cur(),c=d||N.get(bot.n),only=re=>re.test(s);
  if(!s)return about();
  let m;
@@ -206,22 +228,8 @@ function reply(raw){
   }
  }
 
- // about the question on screen (or the last one discussed)
- if(c){
-  if((m=/^(?:а )?почему не (?:вариант )?([a-eавсдебг])$/.exec(s))){
-   const i='abcde'.includes(m[1])?'abcde'.indexOf(m[1]):{а:0,в:1,б:1,с:2,г:3,д:3,е:4}[m[1]],o=S.ses?.perm?.[c.n]?.[i]??i;
-   if(closed(c))return p(`Вариант ${ABC[i]}: ${opt(c,o)}. Сначала ответьте сами, потом разберём, верный ли он.`)+hint(c);
-   return p(o===c.a?`Вариант ${ABC[i]} как раз верный: ${opt(c,o)}.`:`Вариант ${ABC[i]}: ${opt(c,o)}. Он не подходит.`)+p(esc(c.e));
-  }
-  if(only(/^(подсказка|подскажи|дай подсказку|наведи на мысль|намекни|помоги|что делать|что тут делать)/))return hint(c);
-  if(only(/^((скажи|какой|покажи|дай|назови|а) )*(правильный |верный )?ответ$|^сдаюсь$/))return full(c);
-  if(only(/^(а )?(почему( так| это| этот ответ верный| неправильно| неверно)?|объясни( вопрос| это| еще раз| ответ)?|разбор|разбери( вопрос)?|(я )?не (понял|поняла|понимаю|понятно)( вопрос)?|как (это )?решать|как решить)$/))return explain(c);
-  if(d&&/почему/.test(s)&&keys(s).some(t=>keys(d.o.join(' ')+' '+(d.q||'')).includes(t)))return explain(d);
-  if(only(/^(переведи|перевод)( этот| весь)?( вопрос| вопроса| задание| предложение| это| текст)?$|^о чем (тут |здесь )?(вопрос|спрашивают)/))return p(`<b>Вопрос ${c.n}.</b> ${qLine(c)}`)+p(esc(c.t))+btns([c.ot&&ask('Переведи варианты')]);
-  if(only(/вариант/)&&/перев|знач/.test(s))return p(c.ot?`Варианты вопроса ${c.n}:`:`В вопросе ${c.n} варианты и так на русском или это только окончания.`)+(c.ot?`<ul>${(S.ses?.perm?.[c.n]||[0,1,2,3,4]).map(i=>`<li>${opt(c,i)}</li>`).join('')}</ul>`:'');
-  if(only(/^((какое|покажи|это|на|открой) )*(тут |здесь |тут нужно |здесь нужно )?правило$|^какая (тут |здесь )?тема$/))return topic(c.r,true);
-  if(only(/похож|еще примеры|другие примеры|^примеры$/))return similar(c);
- }
+ const about1=onQ(s,d,c);
+ if(about1)return about1;
 
  // word forms
  if(only(/просклоня|склоня|склонение|по падежам|множественн\S* числ\S* (от|слов)|\S+ во множественном/)){
@@ -266,8 +274,8 @@ document.body.insertAdjacentHTML('beforeend',`<button class="botb" id="botb" ari
 function botChips(){
  const ex=view()==='exam'&&examOn();
  $('#botb').hidden=ex||bot.open;$('#bot').hidden=ex||!bot.open;
- const d=cur(),a=d?answered(d)?['Почему так?','Переведи варианты','Какое правило?','Похожие вопросы']:['Подсказка','Переведи вопрос','Какое правило?','Скажи ответ']:['Что ты умеешь?','Падежи','Что мне повторить?'];
- $('.chips').innerHTML=a.filter(x=>x!=='Переведи варианты'||d.ot).map(x=>`<button data-ask="${x}">${x}</button>`).join('');
+ const d=cur(),a=d?answered(d)?['Почему так?','Переведи варианты','Какое правило?','Похожие вопросы']:['Подсказка','Переведи вопрос','Какое правило?','Скажи ответ']:SUB==='hi'?['Что ты умеешь?','Все даты','Что мне повторить?']:['Что ты умеешь?','Падежи','Что мне повторить?'];
+ $('.chips').innerHTML=a.filter(x=>(x!=='Переведи варианты'||d.ot)&&(x!=='Переведи вопрос'||d.t)).map(x=>x==='Какое правило?'&&SUB==='hi'?'Конспект':x).map(x=>`<button data-ask="${x}">${x}</button>`).join('');
 }
 function botMsg(html,me){
  const l=$('.blog'),e=document.createElement('div');
@@ -279,7 +287,7 @@ function botSend(t){t=t.trim();if(!t)return;botMsg(esc(t),true);botMsg(reply(t))
 function botShow(on){
  bot.open=on;$('#bot').hidden=!on;$('#botb').hidden=on;$('#botb').setAttribute('aria-expanded',on);
  if(!on){$('#botb').focus({preventScroll:true});return}
- if(!$('.blog').children.length)botMsg(p('Сәлем! Спросите про открытый вопрос, слово или правило.')+about());
+ if(!$('.blog').children.length)botMsg(p(SUB==='hi'?'Сәлем! Спросите про открытый вопрос, дату, человека или событие.':'Сәлем! Спросите про открытый вопрос, слово или правило.')+(SUB==='hi'?aboutH():about()));
  botChips();
  if(matchMedia('(hover:hover)').matches)$('#botq').focus({preventScroll:true});
 }

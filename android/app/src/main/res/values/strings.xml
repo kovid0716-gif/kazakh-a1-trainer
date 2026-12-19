@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">А1 и история</string>
+    <string name="page_ready">Тренажёр обновлён</string>
+    <string name="page_open">Показать</string>
+    <string name="app_new">Вышла новая версия приложения, %s</string>
+    <string name="app_get">Скачать</string>
+    <string name="app_loading">Загружаем: %d%%</string>
+    <string name="app_ready">Новая версия загружена</string>
+    <string name="app_install">Установить</string>
+    <string name="later">Позже</string>
+    <string name="latest">У вас последняя версия</string>
+    <string name="check_failed">Не получилось проверить обновления. Проверьте интернет и попробуйте ещё раз.</string>
+    <string name="download_failed">Не получилось скачать. Проверьте интернет и нажмите «Скачать» ещё раз.</string>
+    <string name="install_failed">На телефоне не открылась установка. Скачайте новую версию с сайта тренажёра.</string>
+    <string name="old_webview">Тренажёр не открылся: на телефоне старый компонент для показа страниц. Обновите в Play Маркете «Android System WebView» или Chrome и откройте приложение снова.</string>
+    <string name="yes">Да</string>
+    <string name="cancel">Отмена</string>
+    <string name="ok">Понятно</string>
+</resources>

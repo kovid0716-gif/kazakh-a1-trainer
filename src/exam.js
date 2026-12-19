@@ -60,7 +60,7 @@ function examResult(){
  app.innerHTML=`<section class="sheet sec"><h2>Экзамен сдан: верно ${x.ok} из ${x.list.length}, это ${p}%</h2>
  <p class="lead2">${x.late?'Время вышло, экзамен сдался сам. ':''}Время: ${mmss(x.took)}.${none?` Без ответа: ${none}, они считаются неверными.`:''}${prev?` Прошлая попытка: ${pct(prev.ok,prev.n)}%.`:''}</p>
  <div class="bar">${bad.length?'<button class="btn main" data-a="exFix">Исправить ошибки</button>':''}<button class="btn${bad.length?'':' main'}" data-a="exam">Новый экзамен</button><button class="btn" data-go="home">На главную</button></div>
- <h3 class="sub">Результат по темам</h3><ul class="past">${t.map(v=>`<li class="${v.ok<v.n?'':'full'}"><span>${R[v.k].name}</span><b>${v.ok} из ${v.n}</b>${v.ok<v.n?`<button class="link" data-rule="${v.k}">Повторить правило</button>`:'<span>без ошибок</span>'}</li>`).join('')}</ul></section>
+ <h3 class="sub">Результат по темам</h3><ul class="past">${t.map(v=>`<li class="${v.ok<v.n?'':'full'}"><span>${R[v.k].name}</span><b>${v.ok} из ${v.n}</b>${v.ok<v.n?`<button class="link" data-rule="${v.k}">Повторить ${L.rule}</button>`:'<span>без ошибок</span>'}</li>`).join('')}</ul></section>
  ${bad.length?`<section class="sheet sec"><h2>Разбор ошибок</h2>${bad.map(n=>errItem(n,x.got[n])).join('')}</section>`:''}`;
 }
 

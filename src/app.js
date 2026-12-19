@@ -1,16 +1,35 @@
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const N=new Map(D.map(d=>[d.n,d])),TOP=Object.keys(R),KEY='kz-a1-test-v1',ABC='ABCDE';
+const ABC='ABCDE';
 const word=(n,a,b,c)=>{const x=n%100,y=n%10;return n+' '+(x>10&&x<15?c:y===1?a:y>1&&y<5?b:c)};
 
 // res: n -> ok | bad | fixed;  err: n -> {c: wrong option};  ses: current run of questions
-let S={res:{},err:{},shuffle:true,tr:false,ses:null,exam:null,exams:[],noTimer:false};
-try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object')S={...S,...o}}catch(e){}
+// Every subject keeps its own progress under its own key
+const SUBS={
+kz:{D:KZ,R:KR,key:'kz-a1-test-v1',tab:'Қазақ тілі А1',lang:'kk',h1:'Тест по казахскому, уровень А1',of:'по казахскому',
+ lead:'400 вопросов с разбором. Отвечайте и сразу читайте разбор на русском. Неверные ответы попадают в работу над ошибками. Непонятно слово или правило — спросите чат-бота внизу экрана.',
+ rules:'Правила',dict:'Словарь',rule:'правило',Rule:'Правило',rulesLead:'Короткие таблицы по каждой теме теста.',how:'Как решать',howTo:'Как решать такие вопросы',
+ shuffle:'В исходном тесте правильный ответ часто стоит под одной и той же буквой много раз подряд. Выключите, если нужен исходный порядок.'},
+hi:{D:HI,R:HR,key:'kz-a1-history-v1',tab:'История',lang:'ru',h1:'История: подготовка к экзамену',of:'по истории',
+ lead:HI.length+' вопросов по шпаргалке: от Ботая до независимости. После каждого ответа — разбор. Неверные ответы попадают в работу над ошибками. Забыли дату или имя — спросите чат-бота внизу экрана.',
+ rules:'Конспект',dict:'Даты',rule:'конспект',Rule:'Конспект',rulesLead:'Вся шпаргалка по темам. Прочитайте тему и сразу решите вопросы по ней.',how:'Что запомнить',howTo:'Что запомнить по теме',
+ shuffle:'Если выключить, варианты всегда стоят в одном и том же порядке.'}};
+let SUB,L,D,N,R,TOP,IDS,KEY,S,W=null;
+function use(k){
+ SUB=k;L=SUBS[k];D=L.D;R=L.R;KEY=L.key;N=new Map(D.map(d=>[d.n,d]));TOP=Object.keys(R);IDS=D.map(d=>d.n);W=null;
+ S={res:{},err:{},shuffle:true,tr:false,ses:null,exam:null,exams:[],noTimer:false};
+ try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object')S={...S,...o}}catch(e){}
+}
+use((()=>{try{return localStorage.getItem('kz-a1-subject')==='hi'?'hi':'kz'}catch(e){return'kz'}})());
+function switchTo(k){
+ if(k!==SUB){use(k);ui={};bot.n=0;IX=null;WB=null;try{localStorage.setItem('kz-a1-subject',k)}catch(e){}}
+ go('home');
+}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const keeps=(()=>{try{localStorage.setItem(KEY+'-t','1');const r=localStorage.getItem(KEY+'-t')==='1';localStorage.removeItem(KEY+'-t');return r}catch(e){return false}})();
 
 const isRu=s=>!/[әғқңөұүһі]/i.test(s);
-const ruOpts=d=>!d.ot&&(d.r==='vocab'||d.r==='sent');
+const ruOpts=d=>SUB==='hi'||!d.ot&&(d.r==='vocab'||d.r==='sent');
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const errs=()=>Object.keys(S.err).map(Number).sort((a,b)=>a-b);
 const count=k=>Object.values(S.res).filter(x=>x===k).length;
@@ -24,13 +43,15 @@ addEventListener('hashchange',()=>{ui={};render();scrollTo(0,0)});
 
 function head(v){
  const n=errs().length;
- $('nav').innerHTML=[['home','Главная'],['errors','Ошибки'+(n?` <span class="cnt">${n}</span>`:'')],['rules','Правила'],['dict','Словарь']]
+ document.title=L.h1;
+ $('.subs').innerHTML=Object.entries(SUBS).map(([k,x])=>`<button class="brand" data-sub="${k}" lang="${x.lang}" aria-pressed="${k===SUB}">${x.tab}</button>`).join('');
+ $('nav').innerHTML=[['home','Главная'],['errors','Ошибки'+(n?` <span class="cnt">${n}</span>`:'')],['rules',L.rules],['dict',L.dict]]
   .map(([k,t])=>`<button data-go="${k}"${v===k?' aria-current="page"':''}>${t}</button>`).join('');
 }
 function render(){const v=view();head(v);({home,quiz,result,errors,rules,dict,exam}[v]||home)();botChips()}
 
 function qText(d){
- if(!d.q)return`<p class="ins solo" lang="kk">${esc(d.i)}</p>`;
+ if(!d.q)return`<p class="ins solo" lang="${L.lang}">${esc(d.i)}</p>`;
  let q=esc(d.q);
  if(d.u)q=q.replace(d.u,m=>`<u>${m}</u>`);
  return`<p class="ins" lang="kk">${esc(d.i)}</p><p class="ask" lang="${isRu(d.q)?'ru':'kk'}">${q}</p>`;
@@ -41,8 +62,8 @@ function home(){
  const all=Object.keys(S.res).length,e=errs().length,next=D.find(d=>!S.res[d.n]);
  const s=S.ses,live=s&&Object.keys(s.got).length&&s.list.some(n=>!(n in s.got));
  const lab={ok:'верно',bad:'ошибка',fixed:'исправлено'};
- app.innerHTML=`<section class="sheet home"><div><h1>Тест по казахскому, уровень А1</h1>
- <p class="lead">400 вопросов с разбором. Отвечайте и сразу читайте разбор на русском. Неверные ответы попадают в работу над ошибками. Непонятно слово или правило — спросите чат-бота внизу экрана.</p>
+ app.innerHTML=`<section class="sheet home"><div><h1>${L.h1}</h1>
+ <p class="lead">${L.lead}</p>
  ${keeps?'':'<p class="note warn">Этот браузер не сохраняет прогресс. Пока вкладка открыта, всё работает, но после закрытия ответы и ошибки сотрутся. Чтобы они сохранялись, откройте файл в Chrome, Edge или Safari.</p>'}
  <div class="acts">${live?`<button class="btn main" data-a="resume">Продолжить: ${esc(s.title.toLowerCase())}</button>`:''}
  ${next?`<button class="btn${live?'':' main'}" data-a="order">${all?`Решать по порядку с вопроса ${next.n}`:'Начать с первого вопроса'}</button>`:`<button class="btn${live?'':' main'}" data-a="again">Пройти все вопросы ещё раз</button>`}
@@ -50,14 +71,22 @@ function home(){
  <button class="btn" data-a="exam">${examOn()?'Продолжить экзамен':S.exam&&!S.exam.seen?'Экзамен закончился: посмотреть итог':'Пробный экзамен'}</button>
  <button class="btn" data-a="fix"${e?'':' disabled'}>Работа над ошибками${e?': '+word(e,'вопрос','вопроса','вопросов'):''}</button></div></div>
  <div><div class="map" role="group" aria-label="Карта вопросов. Стрелки переключают клетки">${D.map((d,i)=>{const r=S.res[d.n];return`<button class="${r||''}" data-n="${d.n}" tabindex="${i?-1:0}" title="Вопрос ${d.n}" aria-label="Вопрос ${d.n}${r?', '+lab[r]:''}"></button>`}).join('')}</div>
- <div class="legend"><span><i class="ok"></i>верно ${count('ok')}</span><span><i class="bad"></i>ошибка ${count('bad')}</span><span><i class="fixed"></i>исправлено ${count('fixed')}</span><span>решено ${all} из 400</span></div>
- <form class="jump"><label for="jn">Открыть вопрос №</label><input id="jn" type="number" min="1" max="400" inputmode="numeric" required><button class="btn">Открыть</button></form></div></section>
+ <div class="legend"><span><i class="ok"></i>верно ${count('ok')}</span><span><i class="bad"></i>ошибка ${count('bad')}</span><span><i class="fixed"></i>исправлено ${count('fixed')}</span><span>решено ${all} из ${D.length}</span></div>
+ <form class="jump"><label for="jn">Открыть вопрос №</label><input id="jn" type="number" min="1" max="${D.length}" inputmode="numeric" required><button class="btn">Открыть</button></form></div></section>
  <section class="sheet sec"><h2>По темам</h2><div class="topics">${TOP.map(k=>{const l=D.filter(d=>d.r===k),done=l.filter(d=>S.res[d.n]).length,b=l.filter(d=>S.err[d.n]).length;
   return`<button data-topic="${k}"><b>${R[k].name}</b>${b?`<span class="bad">${word(b,'ошибка','ошибки','ошибок')}</span>`:''}<span>${done} из ${l.length}</span></button>`}).join('')}</div></section>
  <section class="sheet sec"><h2>Настройки</h2><div class="sets">
- <label><input type="checkbox" data-set="tr"${S.tr?' checked':''}><span>Всегда показывать перевод вопроса<small>Если выключено, перевод открывается кнопкой в помощнике.</small></span></label>
- <label><input type="checkbox" data-set="shuffle"${S.shuffle?' checked':''}><span>Перемешивать варианты ответов<small>В исходном тесте правильный ответ часто стоит под одной и той же буквой много раз подряд. Выключите, если нужен исходный порядок.</small></span></label>
- <div><button class="link" data-a="reset">Стереть весь прогресс</button></div></div></section>`;
+ ${SUB==='hi'?'':`<label><input type="checkbox" data-set="tr"${S.tr?' checked':''}><span>Всегда показывать перевод вопроса<small>Если выключено, перевод открывается кнопкой в помощнике.</small></span></label>`}
+ <label><input type="checkbox" data-set="shuffle"${S.shuffle?' checked':''}><span>Перемешивать варианты ответов<small>${L.shuffle}</small></span></label>
+ <div><button class="link" data-a="reset">Стереть весь прогресс ${L.of}</button></div></div></section>${appBox()}`;
+}
+
+// Inside the Android app window.KzApp is the bridge to its updater
+const APK='https://github.com/kovid0716-gif/kazakh-a1-trainer/releases/latest/download/kazakh-a1.apk';
+function appBox(){
+ return`<section class="sheet sec">${window.KzApp
+  ?`<h2>Приложение</h2><p class="lead2">Версия ${esc(KzApp.version())}. Новые вопросы загружаются сами, когда есть интернет.</p><button class="btn" data-a="update">Проверить обновления</button>`
+  :`<h2>Приложение для Android</h2><p class="lead2">Работает без интернета и само загружает новые вопросы. Прогресс в приложении отдельный, ответы с сайта туда не переходят.</p><a class="btn" href="${APK}">Скачать приложение</a>`}</section>`;
 }
 
 function quiz(){
@@ -78,7 +107,7 @@ function quiz(){
  }).join('');
  app.innerHTML=`<div class="qhead"><span>${esc(s.title)}: ${s.i+1} из ${s.list.length}</span>${all.length?`<span>верно ${right} из ${all.length}</span>`:''}<button class="link sp" data-a="finish">${all.length?'Закончить и посмотреть итог':'Выйти'}</button></div>
  <div class="quiz"><article class="sheet page${still?' still':''}"><div class="num" aria-label="Вопрос номер ${n}">${n}</div>${qText(d)}
- ${done||S.tr||ui.tr?`<p class="ru">${esc(d.t)}</p>`:''}
+ ${d.t&&(done||S.tr||ui.tr)?`<p class="ru">${esc(d.t)}</p>`:''}
  <ul class="opts">${opts}</ul>
  <div id="why" aria-live="polite">${done?why(d,ok):''}</div>
  <div class="go">${s.i?'<button class="btn" data-a="prev">Назад</button>':''}${done?`<button class="btn main" data-a="next">${last?'Показать итог':'Следующий вопрос'}</button>`:'<button class="btn" data-a="skip">Пропустить</button>'}</div></article>
@@ -88,18 +117,18 @@ function quiz(){
 function why(d,ok){
  return`<div class="why"><h3 class="${ok?'y':'n'}">${ok?'Верно':'Неверно. Правильный ответ: '+esc(d.o[d.a])}</h3>
  <h4>Разбор</h4><p>${esc(d.e)}</p>${d.note?`<div class="note"><b>Обратите внимание.</b> ${esc(d.note)}</div>`:''}
- <h4>Как решать такие вопросы</h4><ol class="steps">${li(R[d.r].steps)}</ol><button class="link" data-a="rule">Открыть правило «${R[d.r].name}»</button></div>`;
+ <h4>${L.howTo}</h4><ol class="steps">${li(R[d.r].steps)}</ol><button class="link" data-a="rule">Открыть ${L.rule} «${R[d.r].name}»</button></div>`;
 }
 function helper(d,done){
  const b=(a,t,on,dis)=>`<button class="btn" data-a="${a}" aria-pressed="${!!on}"${dis?' disabled':''}>${t}</button>`,tr=ui.tr||S.tr;
- const rule='<button class="btn" data-a="rule">Открыть правило</button>',topic=`Тема: ${R[d.r].name.toLowerCase()}.`;
- if(done)return`<aside class="sheet help" aria-label="Помощник"><h2>Помощник</h2><div class="hb">${rule}</div><p class="tip">${topic} Переводы и разбор уже открыты у вопроса. Enter — следующий вопрос.</p></aside>`;
+ const rule='<button class="btn" data-a="rule">Открыть '+L.rule+'</button>',topic=`Тема: ${R[d.r].name.toLowerCase()}.`;
+ if(done)return`<aside class="sheet help" aria-label="Помощник"><h2>Помощник</h2><div class="hb">${rule}</div><p class="tip">${topic} ${SUB==='hi'?'Разбор уже открыт':'Переводы и разбор уже открыты'} у вопроса. Enter — следующий вопрос.</p></aside>`;
  return`<aside class="sheet help" aria-label="Помощник"><h2>Помощник</h2><div class="hb">
- ${b('tr',tr?'Скрыть перевод вопроса':'Перевести вопрос',tr)}
+ ${d.t?b('tr',tr?'Скрыть перевод вопроса':'Перевести вопрос',tr):''}
  ${d.ot?b('ot',ui.ot?'Скрыть перевод вариантов':'Перевести варианты',ui.ot):''}
- ${b('hint','Подсказка',ui.hint)}${b('cut','Убрать два неверных',ui.cut,ui.cut)}${b('how','Как решать',ui.how)}${rule}</div>
+ ${b('hint','Подсказка',ui.hint)}${b('cut','Убрать два неверных',ui.cut,ui.cut)}${b('how',L.how,ui.how)}${rule}</div>
  ${ui.hint?`<div class="hint"><b>Подсказка</b>${esc(d.h)}</div>`:''}
- ${ui.how?`<div class="hint"><b>Как решать</b><ol class="steps">${li(R[d.r].steps)}</ol></div>`:''}
+ ${ui.how?`<div class="hint"><b>${L.how}</b><ol class="steps">${li(R[d.r].steps)}</ol></div>`:''}
  <p class="tip">${topic} С клавиатуры: 1–5 — ответ, Enter — дальше.</p></aside>`;
 }
 
@@ -127,7 +156,7 @@ function move(k){
 
 function errItem(n,c){
  const d=N.get(n),tr=i=>d.ot?' ('+esc(d.ot[i])+')':'';
- return`<article class="err">${qText(d)}<p class="ru">${esc(d.t)}</p>
+ return`<article class="err">${qText(d)}${d.t?`<p class="ru">${esc(d.t)}</p>`:''}
  <p class="ln">${c===undefined?'Вы не ответили.':`Вы ответили: <s>${esc(d.o[c])}</s>${tr(c)}`}</p><p class="ln">Правильно: <span class="good">${esc(d.o[d.a])}</span>${tr(d.a)}</p>
  <p class="ex">${esc(d.e)}</p>${d.note?`<div class="note">${esc(d.note)}</div>`:''}</article>`;
 }
@@ -146,12 +175,12 @@ function errors(){
  e.forEach(n=>{const k=N.get(n).r;t[k]=(t[k]||0)+1});
  const [tk,tn]=Object.entries(t).sort((a,b)=>b[1]-a[1])[0];
  app.innerHTML=`<section class="sheet sec"><h2>Работа над ошибками</h2><p class="lead2">${word(e.length,'вопрос','вопроса','вопросов')} с ошибкой. Вопрос уйдёт отсюда, когда вы ответите на него верно.${tn>1?` Больше всего ошибок в теме «${R[tk].name}»: ${tn}.`:''}</p>
- <div class="bar"><button class="btn main" data-a="fix">Решить ошибки заново</button>${tn>1?`<button class="btn" data-rule="${tk}">Повторить правило «${R[tk].name}»</button>`:''}</div>${e.map(n=>errItem(n,S.err[n].c)).join('')}</section>`;
+ <div class="bar"><button class="btn main" data-a="fix">Решить ошибки заново</button>${tn>1?`<button class="btn" data-rule="${tk}">Повторить ${L.rule} «${R[tk].name}»</button>`:''}</div>${e.map(n=>errItem(n,S.err[n].c)).join('')}</section>`;
 }
 
-const ruleBody=k=>`<h4>Как решать</h4><ol class="steps">${li(R[k].steps)}</ol>${R[k].body}`;
+const ruleBody=k=>`<h4>${L.how}</h4><ol class="steps">${li(R[k].steps)}</ol>${R[k].body}`;
 function rules(){
- app.innerHTML=`<section class="sheet sec"><h2>Правила</h2><p class="lead2">Короткие таблицы по каждой теме теста.</p><div class="rules">${TOP.map(k=>`<details class="rule"><summary>${R[k].name}</summary><div class="in2">${ruleBody(k)}<div class="bar"><button class="btn" data-topic="${k}">Решать вопросы по теме</button></div></div></details>`).join('')}</div></section>`;
+ app.innerHTML=`<section class="sheet sec"><h2>${L.rules}</h2><p class="lead2">${L.rulesLead}</p><div class="rules">${TOP.map(k=>`<details class="rule"><summary>${R[k].name}</summary><div class="in2">${ruleBody(k)}<div class="bar"><button class="btn" data-topic="${k}">Решать вопросы по теме</button></div></div></details>`).join('')}</div></section>`;
 }
 function showRule(k){
  const m=$('#dlg');
@@ -161,7 +190,6 @@ function showRule(k){
 
 // Dictionary is collected from the option translations, so it only holds words from the test
 const norm=s=>s.toLowerCase().replace(/[ёәғқңөұүһі]/g,c=>({'ё':'е','ә':'а','ғ':'г','қ':'к','ң':'н','ө':'о','ұ':'у','ү':'у','һ':'х','і':'и'}[c]));
-let W=null;
 function words(){
  if(W)return W;
  const m=new Map(XW),add=(k,t)=>{
@@ -179,18 +207,29 @@ function words(){
  }
  return W=[...m].map(([k,t])=>({k,t,s:norm(k),f:norm(k+' '+t)})).sort((a,b)=>a.k.localeCompare(b.k,'kk'));
 }
+function dates(){
+ app.innerHTML=`<section class="sheet sec"><h2>Даты</h2><p class="lead2">Все даты шпаргалки по порядку. Ищите по году, имени или событию.</p><input class="find" type="search" placeholder="Например: 1771 или Абылай" aria-label="Поиск по датам"><ul class="dict dates"></ul></section>`;
+ list('');
+}
 function dict(){
+ if(SUB==='hi')return dates();
  app.innerHTML=`<section class="sheet sec"><h2>Словарь теста</h2><p class="lead2">${word(words().length,'слово и выражение','слова и выражения','слов и выражений')} из вопросов. Ищите по-казахски или по-русски. Можно без казахских букв: «кун» найдёт «күн».</p><input class="find" type="search" placeholder="Например: кітап или весна" aria-label="Поиск по словарю"><ul class="dict"></ul></section>`;
  list('');
 }
 function list(q){
+ if(SUB==='hi'){
+  const s=norm(q.trim()),y=/^\d{4}$/.test(s)?+s:0,r=HD.filter(x=>!s||norm(x[0]+' '+x[1]).includes(s)||y&&x[2]<=y&&y<=x[3]);
+  $('.dict').innerHTML=r.length?r.map(x=>`<li><b>${x[0]}</b><span>${x[1]}</span></li>`).join(''):'<li class="none">Такого в шпаргалке нет. Попробуйте фамилию или другой год.</li>';
+  return;
+ }
  const s=norm(q.trim()),r=words().filter(w=>!s||w.f.includes(s));
  if(s)r.sort((a,b)=>b.s.startsWith(s)-a.s.startsWith(s));
  $('.dict').innerHTML=r.length?r.map(w=>`<li><span class="kz" lang="kk">${esc(w.k)}</span><span>${esc(w.t)}</span></li>`).join(''):'<li class="none">Такого слова нет в тесте. Попробуйте ввести только начало слова.</li>';
 }
 
-const IDS=D.map(d=>d.n),ORDER='Все вопросы по порядку',FIX='Работа над ошибками';
+const ORDER='Все вопросы по порядку',FIX='Работа над ошибками';
 const A={
+ update(){window.KzApp?.check()},
  order(){const n=D.find(d=>!S.res[d.n]);start(ORDER,IDS,'order',n?n.n-1:0)},
  again(){start(ORDER,IDS,'order')},
  rand(){start('Случайные вопросы',[...mix(IDS.filter(n=>!S.res[n])),...mix(IDS.filter(n=>S.res[n]))].slice(0,20),'rand')},
@@ -208,13 +247,14 @@ const A={
  cut(){const d=N.get(S.ses.list[S.ses.i]);ui.cut=mix([0,1,2,3,4].filter(x=>x!==d.a)).slice(0,2);quiz()},
  rule(){showRule(N.get(S.ses.list[S.ses.i]).r)},
  close(){$('#dlg').close()},
- reset(){if(confirm('Стереть все ответы и список ошибок? Вернуть их будет нельзя.')){S={...S,res:{},err:{},ses:null,exam:null,exams:[]};save();render()}}
+ reset(){if(confirm('Стереть все ответы и ошибки '+L.of+'? Вернуть их будет нельзя.')){S={...S,res:{},err:{},ses:null,exam:null,exams:[]};save();render()}}
 };
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');
  if(!b){if(e.target.id==='dlg')e.target.close();return}
  const x=b.dataset;
- if(x.go)go(x.go);
+ if(x.sub)switchTo(x.sub);
+ else if(x.go)go(x.go);
  else if(x.o!==undefined)answer(+x.o);
  else if(x.topic){const l=IDS.filter(n=>N.get(n).r===x.topic);start(R[x.topic].name,l,'topic',Math.max(0,l.findIndex(n=>!S.res[n])))}
  else if(x.n)start(ORDER,IDS,'order',x.n-1);
