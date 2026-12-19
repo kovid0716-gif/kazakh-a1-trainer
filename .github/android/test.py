@@ -106,7 +106,7 @@ def on_screen(name):
     return name.lower() in [t.lower() for t in texts()]
 
 
-def tap(*names):
+def tap_now(*names):
     names = [n.lower() for n in names]
     for n in nodes():
         if (n.get("text") or n.get("content-desc") or "").lower() in names:
@@ -114,6 +114,10 @@ def tap(*names):
             adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
             return n.get("text") or n.get("content-desc")
     return None
+
+
+def tap(name):
+    wait("button " + name, lambda: tap_now(name), 30)
 
 
 def start():
@@ -178,14 +182,14 @@ def main():
     wait("Back closes the chat", lambda: js("bot.open") is False and js("view()") == "quiz")
     adb("shell", "input", "keyevent", "BACK")
     wait("Back opens the home screen", lambda: js("view()") == "home")
-    assert tap("Конспект")
+    tap("Конспект")
     wait("the notes", lambda: js("view()") == "rules")
     adb("shell", "input", "keyevent", "BACK")
     wait("Back returns to the home screen", lambda: js("view()") == "home")
     js("setTimeout(()=>$('[data-a=reset]').click(),50)&&1")
     wait("the question", lambda: on_screen("Отмена"))
     shot("3-confirm")
-    assert tap("Отмена")
+    tap("Отмена")
     time.sleep(1)
     progress()
 
@@ -214,7 +218,7 @@ def main():
     wait("the bar about the new page", lambda: on_screen("Показать"))
     shot("4-page-update")
     assert js("window.NEWER") is None
-    assert tap("Показать")
+    tap("Показать")
     version("1.1, материалы 2")
     wait("the new page", lambda: js("window.NEWER") == 1)
     progress()
@@ -226,7 +230,7 @@ def main():
     js("KzApp.check()")
     wait("the bar about the new version", lambda: on_screen("Скачать"))
     shot("5-app-update")
-    assert tap("Скачать")
+    tap("Скачать")
     installed = lambda: "versionCode=2 " in adb("shell", "dumpsys", "package", APP)
     wait("the installer", lambda: on_screen("Cancel") or on_screen("Update"))
     shot("6-installer")
@@ -236,11 +240,11 @@ def main():
             return True
         seen = texts()
         print("   installer:", seen, flush=True)
-        if tap("Allow from this source"):
+        if tap_now("Allow from this source"):
             time.sleep(1)
             adb("shell", "input", "keyevent", "BACK")
         else:
-            tap("Settings", "Update", "Install", "Установить")
+            tap_now("Settings", "Update", "Install", "Установить")
         time.sleep(2)
         return installed()
 

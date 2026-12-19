@@ -10,8 +10,8 @@
     <string name="app_install">Установить</string>
     <string name="later">Позже</string>
     <string name="latest">У вас последняя версия</string>
-    <string name="check_failed">Не получилось проверить обновления. Проверьте интернет и попробуйте ещё раз.</string>
-    <string name="download_failed">Не получилось скачать. Проверьте интернет и нажмите «Скачать» ещё раз.</string>
+    <string name="check_failed">Не удалось проверить. Проверьте интернет.</string>
+    <string name="download_failed">Не удалось скачать. Проверьте интернет.</string>
     <string name="install_failed">На телефоне не открылась установка. Скачайте новую версию с сайта тренажёра.</string>
     <string name="old_webview">Тренажёр не открылся: на телефоне старый компонент для показа страниц. Обновите в Play Маркете «Android System WebView» или Chrome и откройте приложение снова.</string>
     <string name="yes">Да</string>

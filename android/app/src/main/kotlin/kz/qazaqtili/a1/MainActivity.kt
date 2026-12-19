@@ -260,7 +260,7 @@ class MainActivity : ComponentActivity() {
             )
         } catch (e: ActivityNotFoundException) {
             Log.w(TAG, "No installer", e)
-            toast(R.string.install_failed)
+            alert(getString(R.string.install_failed))
         }
     }
 
