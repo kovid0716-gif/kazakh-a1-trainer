@@ -183,6 +183,7 @@ h2{font:700 25px/1.2 var(--kz);color:var(--ink)}
 .bar{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0 26px}
 .bar:last-child{margin-bottom:0}
 .lead2{margin-top:10px;max-width:62ch;color:var(--soft);font-size:17px}
+.lead2+.btn{margin-top:18px}
 .rules{margin-top:18px}
 .rule{border-top:1px solid var(--rule);padding:4px 0}
 .rule summary{cursor:pointer;padding:13px 0;font-weight:600;color:var(--ink);font-size:17px}

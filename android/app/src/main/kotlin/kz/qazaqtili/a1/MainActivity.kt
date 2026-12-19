@@ -83,6 +83,7 @@ class MainActivity : ComponentActivity() {
                 when {
                     it == "\"closed\"" -> Unit
                     it == "\"page\"" && web.canGoBack() -> web.goBack()
+                    it == "\"page\"" -> web.evaluateJavascript("go('home')", null)
                     else -> finish()
                 }
             }
