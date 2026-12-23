@@ -155,7 +155,7 @@ const short=s=>s.length>95?s.slice(0,92).replace(/\s\S*$/,'')+'…':s;
 const pick=l=>p(`В тесте ${word(l.length,'подходящий вопрос','подходящих вопроса','подходящих вопросов')}. Какой разобрать?`)+`<ul>${l.slice(0,8).map(x=>`<li>${ask('Вопрос '+x.n,'№'+x.n)} ${esc(short(x.t||x.i))}<br>${x.o.slice(0,3).map(o=>ruOpts(x)?esc(o):kk(o)).join(', ')}…</li>`).join('')}</ul>`;
 function mistakes(){
  const e=errs(),t={};
- if(!e.length)return p('Сейчас ошибок нет. Когда вы ответите неверно, я подскажу, что повторить.')+btns(['<button class="link" data-a="rand">Решить 20 случайных вопросов</button>']);
+ if(!e.length)return p('Сейчас ошибок нет. Когда вы ответите неверно, я подскажу, что повторить.')+btns(['<button class="link" data-a="rand">Решить 50 случайных вопросов</button>']);
  e.forEach(n=>{const k=N.get(n).r;t[k]=(t[k]||0)+1});
  const l=Object.entries(t).sort((a,b)=>b[1]-a[1]).slice(0,3);
  return p(`У вас ${word(e.length,'ошибка','ошибки','ошибок')}. Что повторить в первую очередь:`)+`<ul>${l.map(([k,c])=>`<li>${R[k].name}: ${c}</li>`).join('')}</ul>`+btns([ruleB(l[0][0]),'<button class="link" data-a="fix">Решить ошибки заново</button>']);

@@ -67,7 +67,7 @@ function home(){
  ${keeps?'':'<p class="note warn">Этот браузер не сохраняет прогресс. Пока вкладка открыта, всё работает, но после закрытия ответы и ошибки сотрутся. Чтобы они сохранялись, откройте файл в Chrome, Edge или Safari.</p>'}
  <div class="acts">${live?`<button class="btn main" data-a="resume">Продолжить: ${esc(s.title.toLowerCase())}</button>`:''}
  ${next?`<button class="btn${live?'':' main'}" data-a="order">${all?`Решать по порядку с вопроса ${next.n}`:'Начать с первого вопроса'}</button>`:`<button class="btn${live?'':' main'}" data-a="again">Пройти все вопросы ещё раз</button>`}
- <button class="btn" data-a="rand">20 случайных вопросов</button>
+ <button class="btn" data-a="rand">50 случайных вопросов</button>
  <button class="btn" data-a="exam">${examOn()?'Продолжить экзамен':S.exam&&!S.exam.seen?'Экзамен закончился: посмотреть итог':'Пробный экзамен'}</button>
  <button class="btn" data-a="fix"${e?'':' disabled'}>Работа над ошибками${e?': '+word(e,'вопрос','вопроса','вопросов'):''}</button></div></div>
  <div><div class="map" role="group" aria-label="Карта вопросов. Стрелки переключают клетки">${D.map((d,i)=>{const r=S.res[d.n];return`<button class="${r||''}" data-n="${d.n}" tabindex="${i?-1:0}" title="Вопрос ${d.n}" aria-label="Вопрос ${d.n}${r?', '+lab[r]:''}"></button>`}).join('')}</div>
@@ -158,11 +158,11 @@ function result(){
  const got=Object.entries(s.got).map(([k,c])=>[+k,c]),bad=got.filter(([n,c])=>N.get(n).a!==c);
  app.innerHTML=`<section class="sheet sec"><h2>Верно ${got.length-bad.length} из ${got.length}</h2>
  <p class="lead2">${!got.length?'Вы ещё не ответили ни на один вопрос.':bad.length?'Ниже разобраны ошибки. Прочитайте их и решите эти вопросы ещё раз.':'Ошибок нет. Можно брать следующие вопросы.'}</p>
- <div class="bar">${bad.length?'<button class="btn main" data-a="fixnow">Исправить ошибки</button>':''}<button class="btn${bad.length?'':' main'}" data-a="rand">20 случайных вопросов</button>${s.list.some(n=>!(n in s.got))?'<button class="btn" data-a="resume">Вернуться к вопросам</button>':''}<button class="btn" data-go="home">На главную</button></div>${bad.map(([n,c])=>errItem(n,c)).join('')}</section>`;
+ <div class="bar">${bad.length?'<button class="btn main" data-a="fixnow">Исправить ошибки</button>':''}<button class="btn${bad.length?'':' main'}" data-a="rand">50 случайных вопросов</button>${s.list.some(n=>!(n in s.got))?'<button class="btn" data-a="resume">Вернуться к вопросам</button>':''}<button class="btn" data-go="home">На главную</button></div>${bad.map(([n,c])=>errItem(n,c)).join('')}</section>`;
 }
 function errors(){
  const e=errs();
- if(!e.length){app.innerHTML='<section class="sheet sec"><h2>Работа над ошибками</h2><p class="lead2">Сейчас ошибок нет. Когда вы ответите неверно, вопрос появится здесь вместе с разбором и уйдёт, как только вы решите его правильно.</p><div class="bar"><button class="btn main" data-a="rand">Решить 20 случайных вопросов</button></div></section>';return}
+ if(!e.length){app.innerHTML='<section class="sheet sec"><h2>Работа над ошибками</h2><p class="lead2">Сейчас ошибок нет. Когда вы ответите неверно, вопрос появится здесь вместе с разбором и уйдёт, как только вы решите его правильно.</p><div class="bar"><button class="btn main" data-a="rand">Решить 50 случайных вопросов</button></div></section>';return}
  const t={};
  e.forEach(n=>{const k=N.get(n).r;t[k]=(t[k]||0)+1});
  const [tk,tn]=Object.entries(t).sort((a,b)=>b[1]-a[1])[0];
@@ -223,7 +223,7 @@ const ORDER='Все вопросы по порядку',FIX='Работа над
 const A={
  order(){const n=D.find(d=>!S.res[d.n]);start(ORDER,IDS,'order',n?n.n-1:0)},
  again(){start(ORDER,IDS,'order')},
- rand(){start('Случайные вопросы',[...mix(IDS.filter(n=>!S.res[n])),...mix(IDS.filter(n=>S.res[n]))].slice(0,20),'rand')},
+ rand(){start('Случайные вопросы',[...mix(IDS.filter(n=>!S.res[n])),...mix(IDS.filter(n=>S.res[n]))].slice(0,50),'rand')},
  fix(){const e=errs();if(e.length)start(FIX,mix(e),'err')},
  fixnow(){const g=S.ses.got;start(FIX,mix(Object.keys(g).map(Number).filter(n=>N.get(n).a!==g[n])),'err')},
  resume(){const s=S.ses;if(s.list[s.i] in s.got){const i=s.list.findIndex((x,j)=>j>s.i&&!(x in s.got));s.i=i<0?Math.max(0,s.list.findIndex(x=>!(x in s.got))):i;save()}go('quiz')},
